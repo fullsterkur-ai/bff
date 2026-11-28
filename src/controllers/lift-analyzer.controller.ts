@@ -3,8 +3,10 @@ import { StatusCodes } from 'http-status-codes'
 
 import blobStorageService from '../services/blob-storage.service'
 import liftAnalyzerService from '../services/lift-analyzer.service'
+import LiftAnalyzerQueue from '../services/lift-analyzer-queue.service'
 import createResponse from '../utils/createResponse'
 
+import type { TypedRequest } from '../types/express'
 import type { NextFunction, Request, Response } from 'express'
 
 export const getLiftAnalyzer = async (
@@ -33,6 +35,26 @@ export const initiateAnalyzis = async (
       analysisId,
     )
     return createResponse(res, StatusCodes.OK, { uploadUrl, analysisId })
+  } catch (error) {
+    next(error)
+  }
+}
+
+interface ProcessAnalysisBody {
+  analysisId: string
+}
+
+export const processAnalysis = async (
+  req: TypedRequest<ProcessAnalysisBody>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const { analysisId } = req.body
+    if (!analysisId) return createResponse(res, StatusCodes.BAD_REQUEST, 'analysisId is required')
+    const analyzerQueue = new LiftAnalyzerQueue()
+    await analyzerQueue.send({ analysisId, action: 'process.start' })
+    return createResponse(res, StatusCodes.NO_CONTENT, null)
   } catch (error) {
     next(error)
   }
