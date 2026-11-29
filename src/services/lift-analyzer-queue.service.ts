@@ -15,7 +15,7 @@ class LiftAnalyzerQueue extends BaseQueue implements ProviderQueue {
   }
 
   async assertQueue(channel: Channel): Promise<void> {
-    await channel.assertQueue(this.QUEUE_NAME)
+    await channel.assertQueue(this.QUEUE_NAME, { durable: true })
     logger.debug(`Queue asserted ${this.QUEUE_NAME}...`)
   }
 }
