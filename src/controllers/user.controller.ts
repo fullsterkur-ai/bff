@@ -84,6 +84,27 @@ export const getMe = async (
   }
 }
 
+export const getMyPreferences = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const preferences = await userService.getUserById(new mongoose.mongo.ObjectId(id), {
+      preferences: true,
+    })
+    if (!preferences) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
+
+    return createResponse(res, StatusCodes.OK, preferences)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const updateUser = async (
   req: Request,
   res: Response,

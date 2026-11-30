@@ -7,6 +7,8 @@ import { User, UserRole } from '../models/user.model'
 
 import authService from './auth.service'
 
+const DEFAULT_PROJECTION = { password: false }
+
 const createUser = async (user: InstanceType<typeof User>): Promise<void> => {
   user.password = await authService.hashPassword(user.password)
   await user.save()
@@ -20,15 +22,17 @@ const getUsers = async (): Promise<InstanceType<typeof User>[]> => {
 
 const getUserById = async (
   id: mongoose.Types.ObjectId,
+  projection: mongoose.ProjectionType<InstanceType<typeof User>> = DEFAULT_PROJECTION,
 ): Promise<InstanceType<typeof User> | null> => {
-  const user = await User.findById<InstanceType<typeof User>>(id, { password: false })
+  const user = await User.findById<InstanceType<typeof User>>(id, projection)
   return user
 }
 
 const getUserByFilter = async (
   filter: Record<string, unknown>,
+  projection: mongoose.ProjectionType<InstanceType<typeof User>> = DEFAULT_PROJECTION,
 ): Promise<InstanceType<typeof User> | null> => {
-  const user = await User.findOne<InstanceType<typeof User>>(filter, { password: false })
+  const user = await User.findOne<InstanceType<typeof User>>(filter, projection)
   return user
 }
 
