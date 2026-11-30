@@ -72,6 +72,9 @@ export const getMe = async (
 ): Promise<Response | void> => {
   try {
     const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
     const user = await userService.getUserById(new mongoose.mongo.ObjectId(id))
     if (!user) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
 
@@ -110,6 +113,39 @@ export const updateMe = async (
     if (!user) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
     return createResponse(res, StatusCodes.OK, user)
   } catch (error) {
+    next(error)
+  }
+}
+
+export const updateMyPreferences = async (
+  req: TypedRequest<Partial<InstanceType<typeof User>['preferences']>>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const body = req.body
+
+    if (!body || Object.keys(body).length === 0)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Body must not be empty')
+
+    const allowedKeys = Object.keys(User.schema.obj.preferences as object)
+    const illegalKeys = Object.keys(body).filter((key) => !allowedKeys.includes(key))
+    if (illegalKeys.length > 0)
+      return createResponse(
+        res,
+        StatusCodes.BAD_REQUEST,
+        `Invalid preference fields: ${illegalKeys.join(', ')}`,
+      )
+
+    const user = await userService.updateUserPreferenceById(new mongoose.mongo.ObjectId(id), body)
+    return createResponse(res, StatusCodes.OK, { preferences: user?.preferences })
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError)
+      return createResponse(res, StatusCodes.BAD_REQUEST, getValidationError(error))
     next(error)
   }
 }

@@ -32,6 +32,22 @@ const getUserByFilter = async (
   return user
 }
 
+const updateUserPreferenceById = async (
+  id: mongoose.Types.ObjectId,
+  preferences: NonNullable<Partial<InstanceType<typeof User>['preferences']>>,
+): Promise<InstanceType<typeof User> | null> => {
+  const prefixedPreferences = Object.fromEntries(
+    Object.entries(preferences).map(([key, value]) => [`preferences.${key}`, value]),
+  )
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: prefixedPreferences },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )
+  return user
+}
+
 const updateUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
   throw new NotImplementedError()
 }
@@ -90,6 +106,7 @@ export default {
   getUserByFilter,
   updateUserById,
   updateUserByFilter,
+  updateUserPreferenceById,
   deleteUserById,
   deleteUserByFilter,
   initializePopulation,

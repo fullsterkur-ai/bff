@@ -31,6 +31,34 @@ const UserSchema = new mongoose.Schema(
       enum: Object.values(UserRole),
       default: [UserRole.USER],
     },
+    preferences: {
+      language: {
+        type: String,
+        enum: {
+          values: ['english'],
+          message: 'Invalid language',
+        },
+        default: 'english',
+      },
+      measurements: {
+        weight: {
+          type: String,
+          enum: {
+            values: ['kg', 'lb', 'st'],
+            message: 'Invalid weight unit',
+          },
+          default: 'kg',
+        },
+        distance: {
+          type: String,
+          enum: {
+            values: ['m', 'ft'],
+            message: 'Invalid distance unit',
+          },
+          default: 'm',
+        },
+      },
+    },
   },
   {
     timestamps: true,
