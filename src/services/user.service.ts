@@ -52,6 +52,19 @@ const updateUserPreferenceById = async (
   return user
 }
 
+const updateUserGoalsById = async (
+  id: mongoose.Types.ObjectId,
+  experienceLevel: number,
+  focus: string,
+): Promise<InstanceType<typeof User> | null> => {
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: { experienceLevel, focus } },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )
+  return user
+}
+
 const updateUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
   throw new NotImplementedError()
 }
@@ -111,6 +124,7 @@ export default {
   updateUserById,
   updateUserByFilter,
   updateUserPreferenceById,
+  updateUserGoalsById,
   deleteUserById,
   deleteUserByFilter,
   initializePopulation,

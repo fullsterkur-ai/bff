@@ -22,6 +22,19 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
     },
+    focus: {
+      type: String,
+      enum: ['strength', 'hypertrophy', 'endurance', 'health'],
+      default: 'health',
+      message: 'Invalid focus',
+    },
+    experienceLevel: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 4,
+      message: 'Invalid experience level',
+    },
     password: {
       type: String,
       required: true,

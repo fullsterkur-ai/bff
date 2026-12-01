@@ -1,4 +1,4 @@
-import { StatusCodes } from 'http-status-codes'
+import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 import mongoose from 'mongoose'
 
 import { User } from '../models/user.model'
@@ -97,9 +97,32 @@ export const getMyPreferences = async (
     const preferences = await userService.getUserById(new mongoose.mongo.ObjectId(id), {
       preferences: true,
     })
-    if (!preferences) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
+    if (!preferences)
+      return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
 
     return createResponse(res, StatusCodes.OK, preferences)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getMyGoals = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const goals = await userService.getUserById(new mongoose.mongo.ObjectId(id), {
+      experienceLevel: true,
+      focus: true,
+    })
+    if (!goals) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+
+    return createResponse(res, StatusCodes.OK, goals)
   } catch (error) {
     next(error)
   }
@@ -148,7 +171,7 @@ export const updateMyPreferences = async (
     if (!mongoose.isValidObjectId(id))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
 
-    const body = req.body
+    const { body } = req
 
     if (!body || Object.keys(body).length === 0)
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Body must not be empty')
@@ -163,10 +186,51 @@ export const updateMyPreferences = async (
       )
 
     const user = await userService.updateUserPreferenceById(new mongoose.mongo.ObjectId(id), body)
-    return createResponse(res, StatusCodes.OK, { preferences: user?.preferences })
+    if (!user) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    return createResponse(res, StatusCodes.OK, { preferences: user.preferences })
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError)
       return createResponse(res, StatusCodes.BAD_REQUEST, getValidationError(error))
+    next(error)
+  }
+}
+
+interface UpdateGoalsBody {
+  experienceLevel: number
+  focus: string
+}
+export const updateMyGoals = async (
+  req: TypedRequest<UpdateGoalsBody>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const { body } = req
+
+    if (!body || Object.keys(body).length === 0)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Body must not be empty')
+
+    const allowedKeys = ['focus', 'experienceLevel']
+    const illegalKeys = Object.keys(body).filter((key) => !allowedKeys.includes(key))
+    if (illegalKeys.length > 0)
+      return createResponse(
+        res,
+        StatusCodes.BAD_REQUEST,
+        `Invalid fields: ${illegalKeys.join(', ')}`,
+      )
+
+    const user = await userService.updateUserGoalsById(
+      new mongoose.mongo.ObjectId(id),
+      body.experienceLevel,
+      body.focus,
+    )
+    if (!user) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    return createResponse(res, StatusCodes.OK, { user })
+  } catch (error) {
     next(error)
   }
 }

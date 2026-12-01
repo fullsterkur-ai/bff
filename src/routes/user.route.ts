@@ -5,10 +5,12 @@ import {
   deleteMe,
   deleteUser,
   getMe,
+  getMyGoals,
   getMyPreferences,
   getUser,
   getUsers,
   updateMe,
+  updateMyGoals,
   updateMyPreferences,
   updateUser,
 } from '../controllers/user.controller'
@@ -22,6 +24,8 @@ router.get('/me', protect, getMe)
 router.patch('/me', protect, updateMe)
 router.get('/me/preferences', protect, getMyPreferences)
 router.patch('/me/preferences', protect, updateMyPreferences)
+router.get('/me/goals', protect, getMyGoals)
+router.put('/me/goals', protect, updateMyGoals)
 router.delete('/me', protect, deleteMe)
 router.get('/:id', protect, adminProtected, getUser)
 router.patch('/:id', protect, adminProtected, updateUser)
