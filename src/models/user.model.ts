@@ -53,6 +53,12 @@ const UserSchema = new mongoose.Schema(
         },
         default: 'english',
       },
+      minimumWeightIncrement: {
+        type: Number,
+        min: [0, 'Minimum weight cannot be negative'],
+        default: 5.0,
+        message: 'Invalid minimum weight',
+      },
       measurements: {
         weight: {
           type: String,
