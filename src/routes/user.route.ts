@@ -20,6 +20,7 @@ const router = Router()
 
 router.get('/', protect, adminProtected, getUsers)
 router.post('/', createUser)
+router.patch('/', protect, adminProtected, updateUser)
 router.get('/me', protect, getMe)
 router.patch('/me', protect, updateMe)
 router.get('/me/preferences', protect, getMyPreferences)

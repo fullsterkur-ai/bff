@@ -7,6 +7,8 @@ import { User, UserRole } from '../models/user.model'
 
 import authService from './auth.service'
 
+import type { QueryFilter } from 'mongoose'
+
 const DEFAULT_PROJECTION = { password: false }
 
 const createUser = async (user: InstanceType<typeof User>): Promise<void> => {
@@ -29,7 +31,7 @@ const getUserById = async (
 }
 
 const getUserByFilter = async (
-  filter: Record<string, unknown>,
+  filter: QueryFilter<InstanceType<typeof User>>,
   projection: mongoose.ProjectionType<InstanceType<typeof User>> = DEFAULT_PROJECTION,
 ): Promise<InstanceType<typeof User> | null> => {
   const user = await User.findOne<InstanceType<typeof User>>(filter, projection)
@@ -65,19 +67,31 @@ const updateUserGoalsById = async (
   return user
 }
 
-const updateUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
-  throw new NotImplementedError()
+const updateUserByFilter = async (
+  filter: Record<string, unknown>,
+  update: NonNullable<Partial<InstanceType<typeof User>>>,
+): Promise<(Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null> => {
+  const user = (await User.findOneAndUpdate(
+    filter,
+    { $set: update },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )) as (Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null
+
+  return user
 }
 
-const updateUserByFilter = (_filter: Record<string, unknown>): Promise<never> => {
-  throw new NotImplementedError()
+const updateUserById = async (
+  _id: mongoose.Types.ObjectId,
+  update: NonNullable<Partial<InstanceType<typeof User>>>,
+): Promise<(Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null> => {
+  return updateUserByFilter({ _id }, update)
 }
 
 const deleteUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
   throw new NotImplementedError()
 }
 
-const deleteUserByFilter = (_filter: Record<string, unknown>): Promise<never> => {
+const deleteUserByFilter = (_filter: QueryFilter<InstanceType<typeof User>>): Promise<never> => {
   throw new NotImplementedError()
 }
 

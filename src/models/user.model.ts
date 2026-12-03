@@ -10,6 +10,7 @@ const UserSchema = new mongoose.Schema(
   {
     name: {
       type: String,
+      unique: [true, 'Username is already taken'],
       minlength: [5, 'Name must be at least 5 characters long'],
       maxlength: [30, 'Name must be at most 30 characters long'],
       required: [true, 'Name is required'],
@@ -21,6 +22,33 @@ const UserSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
+    },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other'],
+      default: 'other',
+      message: 'Invalid gender',
+    },
+    birthdate: {
+      type: Date,
+      validate: [
+        {
+          validator(value: Date) {
+            if (!value) return true // skip validation if empty
+            return value <= new Date()
+          },
+          message: 'Birthdate cannot be in the future',
+        },
+        {
+          validator(value: Date) {
+            if (!value) return true // skip validation if empty
+            const minDate = new Date()
+            minDate.setFullYear(minDate.getFullYear() - 120)
+            return value >= minDate
+          },
+          message: 'Birthdate is not valid (exceeds 120 years ago)',
+        },
+      ],
     },
     focus: {
       type: String,

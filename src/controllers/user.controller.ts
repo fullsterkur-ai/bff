@@ -128,34 +128,55 @@ export const getMyGoals = async (
   }
 }
 
+const _updateUserByIdHelper = async (
+  id: string,
+  req: TypedRequest<Partial<InstanceType<typeof User>>>,
+  res: Response,
+): Promise<Response | void> => {
+  try {
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const { gender, birthdate, name } = req.body
+
+    const update: Partial<InstanceType<typeof User>> = {}
+    if (gender) update.gender = gender
+    if (birthdate) update.birthdate = birthdate
+    if (name) update.name = name
+
+    const user = await userService.updateUserById(new mongoose.mongo.ObjectId(id), update)
+    if (!user) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
+
+    return createResponse(res, StatusCodes.OK, user)
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError)
+      return createResponse(res, StatusCodes.BAD_REQUEST, getValidationError(error))
+    throw error
+  }
+}
+
 export const updateUser = async (
-  req: Request,
+  req: TypedRequest<Partial<InstanceType<typeof User>>> & { params: { id: string } },
   res: Response,
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
     const id = req.params.id.toString()
-    if (!mongoose.isValidObjectId(id))
-      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
-
-    const user = await userService.updateUserById(new mongoose.mongo.ObjectId(id))
-    if (!user) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
-    return createResponse(res, StatusCodes.OK, user)
+    return _updateUserByIdHelper(id, req, res)
   } catch (error) {
     next(error)
   }
 }
 
 export const updateMe = async (
-  req: Request,
+  req: TypedRequest<Partial<InstanceType<typeof User>>>,
   res: Response,
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
     const id = req.user?.id.toString()
-    const user = await userService.updateUserById(new mongoose.mongo.ObjectId(id))
-    if (!user) return createResponse(res, StatusCodes.NOT_FOUND, 'User not found')
-    return createResponse(res, StatusCodes.OK, user)
+    if (!id) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    return _updateUserByIdHelper(id, req, res)
   } catch (error) {
     next(error)
   }
