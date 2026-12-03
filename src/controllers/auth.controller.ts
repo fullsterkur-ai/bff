@@ -1,6 +1,7 @@
-import { StatusCodes } from 'http-status-codes'
+import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 
 import AppError from '../errors/AppError'
+import { User } from '../models/user.model'
 import authService from '../services/auth.service'
 import createResponse from '../utils/createResponse'
 
@@ -26,6 +27,27 @@ export const login = async (
   } catch (error) {
     if (error instanceof AppError)
       return createResponse(res, StatusCodes.UNAUTHORIZED, 'Invalid credentials')
+    next(error)
+  }
+}
+
+interface UpdatePasswordBody {
+  password: string
+}
+
+export const updatePassword = async (
+  req: TypedRequest<UpdatePasswordBody>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id
+    if (!id) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    const user = await User.findById(id)
+    if (!user) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
+    await authService.updatePassword(user, req.body.password)
+    return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
+  } catch (error) {
     next(error)
   }
 }
