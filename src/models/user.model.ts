@@ -23,11 +23,27 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
     },
+    onboarded: {
+      type: Boolean,
+      default: false,
+    },
     gender: {
       type: String,
       enum: ['male', 'female', 'other'],
       default: 'other',
       message: 'Invalid gender',
+    },
+    weight: {
+      type: Number,
+      min: 10,
+      max: 300,
+      message: 'Invalid weight',
+    },
+    height: {
+      type: Number,
+      min: 10,
+      max: 300,
+      message: 'Invalid height',
     },
     birthdate: {
       type: Date,
