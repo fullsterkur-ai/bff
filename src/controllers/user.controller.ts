@@ -256,6 +256,39 @@ export const updateMyGoals = async (
   }
 }
 
+export const completeOnboarding = async (
+  req: TypedRequest<Partial<InstanceType<typeof User>>>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id.toString()
+    if (!mongoose.isValidObjectId(id))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const { preferences, gender, weight, height, birthdate, experienceLevel, focus } = req.body
+    const update: Partial<InstanceType<typeof User>> = {}
+    if (preferences) update.preferences = preferences
+    if (gender) update.gender = gender
+    if (weight) update.weight = weight
+    if (height) update.height = height
+    if (birthdate) update.birthdate = new Date(birthdate.toString())
+    if (experienceLevel) update.experienceLevel = experienceLevel
+    if (focus) update.focus = focus
+
+    const user = await userService.updateUserById(new mongoose.mongo.ObjectId(id), {
+      onboarded: true,
+      ...update,
+    })
+    if (!user) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    return createResponse(res, StatusCodes.OK, { user })
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError)
+      return createResponse(res, StatusCodes.BAD_REQUEST, getValidationError(error))
+    next(error)
+  }
+}
+
 export const deleteUser = async (
   req: Request,
   res: Response,
