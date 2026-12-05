@@ -5,7 +5,10 @@ import os from 'os'
 
 import { httpLogger, logger } from './core/logger'
 import NotImplementedError from './errors/NotImplementedError'
+import UpstreamServiceError from './errors/UpstreamServiceError'
+import diaryRouter from './routes/athlete-diary.route'
 import authRouter from './routes/auth.route'
+import environmentNutritionRouter from './routes/environment-nutrition.route'
 import liftAnalyzerRouter from './routes/lift-analyzer.route'
 import userRouter from './routes/user.route'
 import createResponse from './utils/createResponse'
@@ -28,14 +31,18 @@ app.get('/', (_req: Request, res: Response) =>
   createResponse(res, StatusCodes.OK, 'BFF operational'),
 )
 
+app.use('/athlete-diary', diaryRouter)
 app.use('/users', userRouter)
 app.use('/auth', authRouter)
 app.use('/training/analyzer', liftAnalyzerRouter)
+app.use('/environment-nutrition', environmentNutritionRouter)
 
 app.use((_req: Request, res: Response, _next: NextFunction) =>
   createResponse(res, StatusCodes.NOT_FOUND, 'Route not found'),
 )
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof UpstreamServiceError)
+    return createResponse(res, err.statusCode, err.responseBody)
   if (err instanceof NotImplementedError)
     return createResponse(res, StatusCodes.NOT_IMPLEMENTED, err.message)
   if (err instanceof SyntaxError) return createResponse(res, StatusCodes.BAD_REQUEST, err.message)
