@@ -1,6 +1,7 @@
 import { Router } from 'express'
 
 import {
+  completeOnboarding,
   createUser,
   deleteMe,
   deleteUser,
@@ -23,6 +24,7 @@ router.post('/', createUser)
 router.patch('/', protect, adminProtected, updateUser)
 router.get('/me', protect, getMe)
 router.patch('/me', protect, updateMe)
+router.post('/me/onboarding', protect, completeOnboarding)
 router.get('/me/preferences', protect, getMyPreferences)
 router.patch('/me/preferences', protect, updateMyPreferences)
 router.get('/me/goals', protect, getMyGoals)
