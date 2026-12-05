@@ -45,9 +45,15 @@ const login = async (email: string, password: string): Promise<string | void> =>
   return createToken(user)
 }
 
+const updatePassword = async (user: InstanceType<typeof User>, password: string): Promise<void> => {
+  user.password = await hashPassword(password)
+  await user.save()
+}
+
 export default {
   ensureJwtSecret,
   hashPassword,
   verifyPassword,
   login,
+  updatePassword,
 }

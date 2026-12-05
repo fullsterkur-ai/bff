@@ -10,6 +10,7 @@ const UserSchema = new mongoose.Schema(
   {
     name: {
       type: String,
+      unique: [true, 'Username is already taken'],
       minlength: [5, 'Name must be at least 5 characters long'],
       maxlength: [30, 'Name must be at most 30 characters long'],
       required: [true, 'Name is required'],
@@ -22,6 +23,62 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address'],
     },
+    onboarded: {
+      type: Boolean,
+      default: false,
+    },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other'],
+      default: 'other',
+      message: 'Invalid gender',
+    },
+    weight: {
+      type: Number,
+      min: 10,
+      max: 300,
+      message: 'Invalid weight',
+    },
+    height: {
+      type: Number,
+      min: 10,
+      max: 300,
+      message: 'Invalid height',
+    },
+    birthdate: {
+      type: Date,
+      validate: [
+        {
+          validator(value: Date) {
+            if (!value) return true // skip validation if empty
+            return value <= new Date()
+          },
+          message: 'Birthdate cannot be in the future',
+        },
+        {
+          validator(value: Date) {
+            if (!value) return true // skip validation if empty
+            const minDate = new Date()
+            minDate.setFullYear(minDate.getFullYear() - 120)
+            return value >= minDate
+          },
+          message: 'Birthdate is not valid (exceeds 120 years ago)',
+        },
+      ],
+    },
+    focus: {
+      type: String,
+      enum: ['strength', 'hypertrophy', 'endurance', 'health'],
+      default: 'health',
+      message: 'Invalid focus',
+    },
+    experienceLevel: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 4,
+      message: 'Invalid experience level',
+    },
     password: {
       type: String,
       required: true,
@@ -30,6 +87,40 @@ const UserSchema = new mongoose.Schema(
       type: [String],
       enum: Object.values(UserRole),
       default: [UserRole.USER],
+    },
+    preferences: {
+      language: {
+        type: String,
+        enum: {
+          values: ['english'],
+          message: 'Invalid language',
+        },
+        default: 'english',
+      },
+      minimumWeightIncrement: {
+        type: Number,
+        min: [0, 'Minimum weight cannot be negative'],
+        default: 5.0,
+        message: 'Invalid minimum weight',
+      },
+      measurements: {
+        weight: {
+          type: String,
+          enum: {
+            values: ['kg', 'lb', 'st'],
+            message: 'Invalid weight unit',
+          },
+          default: 'kg',
+        },
+        distance: {
+          type: String,
+          enum: {
+            values: ['m', 'ft'],
+            message: 'Invalid distance unit',
+          },
+          default: 'm',
+        },
+      },
     },
   },
   {

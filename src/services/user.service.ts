@@ -7,6 +7,10 @@ import { User, UserRole } from '../models/user.model'
 
 import authService from './auth.service'
 
+import type { QueryFilter } from 'mongoose'
+
+const DEFAULT_PROJECTION = { password: false }
+
 const createUser = async (user: InstanceType<typeof User>): Promise<void> => {
   user.password = await authService.hashPassword(user.password)
   await user.save()
@@ -20,31 +24,74 @@ const getUsers = async (): Promise<InstanceType<typeof User>[]> => {
 
 const getUserById = async (
   id: mongoose.Types.ObjectId,
+  projection: mongoose.ProjectionType<InstanceType<typeof User>> = DEFAULT_PROJECTION,
 ): Promise<InstanceType<typeof User> | null> => {
-  const user = await User.findById<InstanceType<typeof User>>(id, { password: false })
+  const user = await User.findById<InstanceType<typeof User>>(id, projection)
   return user
 }
 
 const getUserByFilter = async (
-  filter: Record<string, unknown>,
+  filter: QueryFilter<InstanceType<typeof User>>,
+  projection: mongoose.ProjectionType<InstanceType<typeof User>> = DEFAULT_PROJECTION,
 ): Promise<InstanceType<typeof User> | null> => {
-  const user = await User.findOne<InstanceType<typeof User>>(filter, { password: false })
+  const user = await User.findOne<InstanceType<typeof User>>(filter, projection)
   return user
 }
 
-const updateUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
-  throw new NotImplementedError()
+const updateUserPreferenceById = async (
+  id: mongoose.Types.ObjectId,
+  preferences: NonNullable<Partial<InstanceType<typeof User>['preferences']>>,
+): Promise<InstanceType<typeof User> | null> => {
+  const prefixedPreferences = Object.fromEntries(
+    Object.entries(preferences).map(([key, value]) => [`preferences.${key}`, value]),
+  )
+
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: prefixedPreferences },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )
+  return user
 }
 
-const updateUserByFilter = (_filter: Record<string, unknown>): Promise<never> => {
-  throw new NotImplementedError()
+const updateUserGoalsById = async (
+  id: mongoose.Types.ObjectId,
+  experienceLevel: number,
+  focus: string,
+): Promise<InstanceType<typeof User> | null> => {
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: { experienceLevel, focus } },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )
+  return user
+}
+
+const updateUserByFilter = async (
+  filter: Record<string, unknown>,
+  update: NonNullable<Partial<InstanceType<typeof User>>>,
+): Promise<(Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null> => {
+  const user = (await User.findOneAndUpdate(
+    filter,
+    { $set: update },
+    { projection: { password: 0 }, runValidators: true, returnDocument: 'after' },
+  )) as (Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null
+
+  return user
+}
+
+const updateUserById = async (
+  _id: mongoose.Types.ObjectId,
+  update: NonNullable<Partial<InstanceType<typeof User>>>,
+): Promise<(Omit<InstanceType<typeof User>, 'password'> & { password?: string }) | null> => {
+  return updateUserByFilter({ _id }, update)
 }
 
 const deleteUserById = (_id: mongoose.Types.ObjectId): Promise<never> => {
   throw new NotImplementedError()
 }
 
-const deleteUserByFilter = (_filter: Record<string, unknown>): Promise<never> => {
+const deleteUserByFilter = (_filter: QueryFilter<InstanceType<typeof User>>): Promise<never> => {
   throw new NotImplementedError()
 }
 
@@ -90,6 +137,8 @@ export default {
   getUserByFilter,
   updateUserById,
   updateUserByFilter,
+  updateUserPreferenceById,
+  updateUserGoalsById,
   deleteUserById,
   deleteUserByFilter,
   initializePopulation,
