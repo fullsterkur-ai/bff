@@ -266,9 +266,10 @@ export const completeOnboarding = async (
     if (!mongoose.isValidObjectId(id))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
 
-    const { preferences, weight, height, birthdate, experienceLevel, focus } = req.body
+    const { preferences, gender, weight, height, birthdate, experienceLevel, focus } = req.body
     const update: Partial<InstanceType<typeof User>> = {}
     if (preferences) update.preferences = preferences
+    if (gender) update.gender = gender
     if (weight) update.weight = weight
     if (height) update.height = height
     if (birthdate) update.birthdate = new Date(birthdate.toString())
