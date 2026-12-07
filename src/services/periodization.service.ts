@@ -9,14 +9,18 @@ interface Health {
   status: string
 }
 
-// The destination is configured by the server, never by the client.
+interface AllowedEndpoint {
+  method: Method
+  url: string
+}
+
 const baseURL = process.env.PERIODIZATION_SERVICE_URI
 
 if (!baseURL) {
   throw new Error('PERIODIZATION_SERVICE_URI is not defined')
 }
 
-// Validate the configured service URL.
+// Validate the configured backend URL.
 const parsedBaseURL = new URL(baseURL)
 
 if (
@@ -30,18 +34,32 @@ if (
 }
 
 const client = axios.create({
-  baseURL: parsedBaseURL.origin + parsedBaseURL.pathname.replace(/\/+$/, ''),
-  timeout: 30000,
+  baseURL: parsedBaseURL.origin + parsedBaseURL.pathname,
+  timeout: 120000,
 })
 
-// Only explicitly approved endpoints can be accessed through the proxy.
-const allowedEndpoints: Record<string, Method[]> = {
-  '/generate-plan': ['POST'],
-  '/generate-candidates': ['POST'],
-  '/submit-feedback': ['POST'],
-  '/submit-workout-feedback': ['POST'],
-  '/feedback': ['POST'],
-  '/complete-week': ['POST'],
+// Exact FastAPI routes verified against openapi.json.
+const allowedEndpoints: Record<string, AllowedEndpoint> = {
+  '/generate-plan': {
+    method: 'POST',
+    url: '/generate-plan',
+  },
+  '/generate-candidates': {
+    method: 'POST',
+    url: '/generate-candidates',
+  },
+  '/workout-feedback': {
+    method: 'POST',
+    url: '/workout-feedback',
+  },
+  '/complete-week': {
+    method: 'POST',
+    url: '/complete-week',
+  },
+  '/training-dashboard': {
+    method: 'GET',
+    url: '/training-dashboard',
+  },
 }
 
 const getServiceDetails = async (): Promise<ServiceDetails> => {
@@ -54,37 +72,41 @@ const getHealth = async (): Promise<Health> => {
   return res.data
 }
 
-// Forward requests only to predefined endpoints.
 const forwardRequest = async (
   method: string,
   path: string,
   data?: unknown,
 ): Promise<AxiosResponse> => {
-  // Normalize the path if the complete Express route is provided.
-  const normalizedPath = path.startsWith('/training/periodization/')
-    ? path.substring('/training/periodization'.length)
-    : path
+  // The Express route prefix is not part of the Python API.
+  const routePrefix = '/training/periodization'
 
-  // Reject unknown paths.
-  const allowedMethods = allowedEndpoints[normalizedPath]
+  let normalizedPath = path
 
-  if (!allowedMethods) {
+  if (path === routePrefix) {
+    normalizedPath = '/'
+  } else if (path.startsWith(`${routePrefix}/`)) {
+    normalizedPath = path.substring(routePrefix.length)
+  }
+
+  // Find an exact match in the server-side allowlist.
+  const endpoint = allowedEndpoints[normalizedPath]
+
+  if (!endpoint) {
     throw Object.assign(new Error('Periodization endpoint is not allowed'), { statusCode: 404 })
   }
 
-  // Reject unsupported HTTP methods.
-  const normalizedMethod = method.toUpperCase() as Method
-
-  if (!allowedMethods.includes(normalizedMethod)) {
+  // Validate the method against the allowlist.
+  if (method.toUpperCase() !== endpoint.method) {
     throw Object.assign(new Error('HTTP method is not allowed for this endpoint'), {
       statusCode: 405,
     })
   }
 
-  // Axios receives only a predefined relative endpoint.
+  // The outgoing URL and method are selected exclusively
+  // from predefined server-side values.
   return client.request({
-    method: normalizedMethod,
-    url: normalizedPath,
+    method: endpoint.method,
+    url: endpoint.url,
     data,
   })
 }
