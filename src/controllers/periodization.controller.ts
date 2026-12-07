@@ -34,6 +34,12 @@ export const proxyPeriodization = async (
 
     return res.status(response.status).json(response.data)
   } catch (error) {
+    // Handle rejected endpoints and methods.
+    if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number') {
+      return createResponse(res, error.statusCode, error.message)
+    }
+
+    // Handle errors returned by the Python service.
     if (axios.isAxiosError(error)) {
       if (error.response) {
         return res.status(error.response.status).json(error.response.data)
