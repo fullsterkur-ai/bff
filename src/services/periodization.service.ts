@@ -1,5 +1,7 @@
 import axios, { type AxiosResponse, type Method } from 'axios'
 
+import 'dotenv/config'
+
 interface ServiceDetails {
   service: string
   version: string
