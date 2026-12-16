@@ -35,8 +35,9 @@ const completeMediaUpload = async (uuid: string): Promise<void> => {
 const updateMediaByUuid = async (
   uuid: string,
   update: Partial<MediaSchema>,
+  filter?: mongoose.QueryFilter<MediaSchema>,
 ): Promise<MediaSchema> => {
-  const media = await Media.findOneAndUpdate({ uuid }, update, {
+  const media = await Media.findOneAndUpdate({ uuid, ...filter }, update, {
     runValidators: true,
     returnDocument: 'after',
   })

@@ -11,6 +11,7 @@ import mediaService from '../services/media.service'
 import createResponse from '../utils/createResponse'
 import getApiUrl from '../utils/getApiUrl'
 
+import type { MediaSchema } from '../models/media.model'
 import type { TypedRequest } from '../types/express'
 import type { BlobClient, BlobGetPropertiesResponse } from '@azure/storage-blob'
 import type { NextFunction, Request, Response } from 'express'
@@ -183,6 +184,35 @@ export const deleteMyMedia = async (
     })
     if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
     return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export const updateMyMediaMetadata = async (
+  req: TypedRequest<Partial<MediaSchema>, { mediaId: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const userId = req.user?.id
+    const { mediaId } = req.params
+    if (!mediaId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    if (!req.body) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    const { owner, contentType, created, uuid } = req.body
+    if ([owner, contentType, created, uuid].some((v) => v !== undefined))
+      return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    const media = await mediaService.updateMediaByUuid(mediaId, req.body, {
+      owner: new mongoose.Types.ObjectId(userId),
+    })
+    if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
+    return createResponse(res, StatusCodes.OK, { media })
   } catch (err) {
     next(err)
   }

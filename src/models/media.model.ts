@@ -10,7 +10,6 @@ const mediaSchema = new mongoose.Schema({
   contentType: { type: String },
   uuid: { type: String, required: true },
   created: { type: Boolean, default: false },
-  mimeType: { type: String },
   lift: { type: String, trim: true },
   weight: { type: Number, min: 0 },
   bodyWeight: { type: Number, min: 0 },
