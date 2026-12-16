@@ -43,10 +43,19 @@ const updateMediaByUuid = async (
   return media as MediaSchema
 }
 
+const deleteMediaByUuid = async (
+  uuid: string,
+  filter: mongoose.QueryFilter<MediaSchema>,
+): Promise<MediaSchema> => {
+  const media = await Media.findOneAndDelete({ uuid, ...filter })
+  return media as MediaSchema
+}
+
 export default {
   createMediaForUser,
   getMediaOfUser,
   getMediaForUserWithUUID,
   completeMediaUpload,
   updateMediaByUuid,
+  deleteMediaByUuid,
 }

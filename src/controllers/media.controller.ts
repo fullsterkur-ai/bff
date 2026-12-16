@@ -164,3 +164,26 @@ export const getMyMediaList = async (
     next(err)
   }
 }
+
+export const deleteMyMedia = async (
+  req: Request<{ mediaId: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const userId = req.user?.id
+    const { mediaId } = req.params
+    if (!mediaId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const media = await mediaService.deleteMediaByUuid(mediaId, {
+      owner: new mongoose.Types.ObjectId(userId),
+    })
+    if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
+    return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
+  } catch (err) {
+    next(err)
+  }
+}
