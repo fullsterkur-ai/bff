@@ -63,7 +63,7 @@ export const completeMediaUpload = async (
 ): Promise<Response | void> => {
   try {
     const userId = req.user?.id
-    const { uuid } = req.body
+    const uuid = req.body.uuid.toString()
     if (!mongoose.isValidObjectId(userId))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
     if (!uuid) return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid body')
