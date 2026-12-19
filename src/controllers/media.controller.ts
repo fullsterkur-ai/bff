@@ -55,6 +55,7 @@ async function _waitForUpload(
 
 interface MediaUploadCompletionRequest {
   uuid?: string | undefined
+  metadata?: Partial<MediaSchema> | undefined
 }
 export const completeMediaUpload = async (
   req: TypedRequest<MediaUploadCompletionRequest>,
@@ -64,6 +65,7 @@ export const completeMediaUpload = async (
   try {
     const userId = req.user?.id
     const uuid = req.body?.uuid
+    const metadata = req.body?.metadata
     if (!mongoose.isValidObjectId(userId))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
     if (!uuid || typeof uuid !== 'string')
@@ -82,6 +84,7 @@ export const completeMediaUpload = async (
       return createResponse(res, StatusCodes.FAILED_DEPENDENCY, 'Content type has not been set')
 
     await mediaService.updateMediaByUuid(uuid.toString().trim(), {
+      ...metadata,
       created: true,
       contentType: blobProps.contentType,
     })
