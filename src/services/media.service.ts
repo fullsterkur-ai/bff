@@ -2,6 +2,7 @@ import { Media } from '../models/media.model'
 
 import type { MediaSchema } from '../models/media.model'
 import type mongoose from 'mongoose'
+import blobStorageService from './blob-storage.service'
 
 const getMediaOfUser = async (
   userId: mongoose.Types.ObjectId,
@@ -49,6 +50,8 @@ const deleteMediaByUuid = async (
   filter: mongoose.QueryFilter<MediaSchema>,
 ): Promise<MediaSchema> => {
   const media = await Media.findOneAndDelete({ uuid, ...filter })
+  const blobClient = blobStorageService.getBlobClientFor('AZURE_CLOUD_MEDIA_CONTAINER_NAME', uuid)
+  await blobClient.deleteIfExists()
   return media as MediaSchema
 }
 
