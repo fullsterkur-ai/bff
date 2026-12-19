@@ -54,7 +54,7 @@ async function _waitForUpload(
 }
 
 interface MediaUploadCompletionRequest {
-  uuid: string
+  uuid?: string | undefined
 }
 export const completeMediaUpload = async (
   req: TypedRequest<MediaUploadCompletionRequest>,
@@ -63,10 +63,11 @@ export const completeMediaUpload = async (
 ): Promise<Response | void> => {
   try {
     const userId = req.user?.id
-    const uuid = req.body.uuid.toString()
+    const uuid = req.body?.uuid
     if (!mongoose.isValidObjectId(userId))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
-    if (!uuid) return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid body')
+    if (!uuid || typeof uuid !== 'string')
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid body')
 
     const media = await mediaService.getMediaForUserWithUUID(
       new mongoose.Types.ObjectId(userId),
