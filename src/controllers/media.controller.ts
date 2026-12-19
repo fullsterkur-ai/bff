@@ -187,6 +187,11 @@ export const deleteMyMedia = async (
       owner: new mongoose.Types.ObjectId(userId),
     })
     if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
+    const blobClient = blobStorageService.getBlobClientFor(
+      'AZURE_CLOUD_MEDIA_CONTAINER_NAME',
+      mediaId,
+    )
+    await blobClient.deleteIfExists()
     return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
   } catch (err) {
     next(err)
