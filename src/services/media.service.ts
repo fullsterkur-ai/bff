@@ -1,8 +1,9 @@
 import { Media } from '../models/media.model'
 
+import blobStorageService from './blob-storage.service'
+
 import type { MediaSchema } from '../models/media.model'
 import type mongoose from 'mongoose'
-import blobStorageService from './blob-storage.service'
 
 const getMediaOfUser = async (
   userId: mongoose.Types.ObjectId,
