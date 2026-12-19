@@ -71,7 +71,7 @@ export const completeMediaUpload = async (
 
     const media = await mediaService.getMediaForUserWithUUID(
       new mongoose.Types.ObjectId(userId),
-      uuid,
+      uuid.toString().trim(),
     )
     if (!media) return createResponse(res, StatusCodes.FORBIDDEN, ReasonPhrases.FORBIDDEN)
 
