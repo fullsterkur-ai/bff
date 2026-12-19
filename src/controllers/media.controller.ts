@@ -81,7 +81,7 @@ export const completeMediaUpload = async (
     if (!blobProps.contentType)
       return createResponse(res, StatusCodes.FAILED_DEPENDENCY, 'Content type has not been set')
 
-    await mediaService.updateMediaByUuid(uuid, {
+    await mediaService.updateMediaByUuid(uuid.toString().trim(), {
       created: true,
       contentType: blobProps.contentType,
     })
