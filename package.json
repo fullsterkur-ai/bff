@@ -9,7 +9,7 @@
     "dev": "node --watch --import tsx src/app.ts",
     "build": "tsc",
     "start:prod": "node dist/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --import tsx --test test/environment-nutrition.integration.test.ts",
     "format:check": "npx prettier --check \"src/**/*.{js,jsx,ts,tsx,css,scss,html}\"",
     "format:apply": "npx prettier --write \"src/**/*.{js,jsx,ts,tsx,css,scss,html}\"",
     "lint:check": "eslint .",
