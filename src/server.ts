@@ -5,7 +5,9 @@ import os from 'os'
 
 import { httpLogger, logger } from './core/logger'
 import NotImplementedError from './errors/NotImplementedError'
+import UpstreamServiceError from './errors/UpstreamServiceError'
 import authRouter from './routes/auth.route'
+import environmentNutritionRouter from './routes/environment-nutrition.route'
 import liftAnalyzerRouter from './routes/lift-analyzer.route'
 import mediaRouter from './routes/media.route'
 import periodizationRouter from './routes/periodization.route'
@@ -35,6 +37,7 @@ app.use('/auth', authRouter)
 app.use('/training/analyzer', liftAnalyzerRouter)
 app.use('/media', mediaRouter)
 app.use('/training/periodization', periodizationRouter)
+app.use('/environment-nutrition', environmentNutritionRouter)
 
 app.use((_req: Request, res: Response, _next: NextFunction) =>
   createResponse(res, StatusCodes.NOT_FOUND, 'Route not found'),
@@ -42,6 +45,8 @@ app.use((_req: Request, res: Response, _next: NextFunction) =>
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof NotImplementedError)
     return createResponse(res, StatusCodes.NOT_IMPLEMENTED, err.message)
+  if (err instanceof UpstreamServiceError)
+    return createResponse(res, err.statusCode, err.responseBody)
   if (err instanceof SyntaxError) return createResponse(res, StatusCodes.BAD_REQUEST, err.message)
   logger.error(err.stack)
   createResponse(res, StatusCodes.INTERNAL_SERVER_ERROR, 'Internal server error')
