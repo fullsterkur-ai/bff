@@ -58,9 +58,13 @@ const allowedEndpoints: Record<string, AllowedEndpoint> = {
     method: 'POST',
     url: '/complete-week',
   },
-  '/training-dashboard': {
+  '/health': {
     method: 'GET',
-    url: '/training-dashboard',
+    url: '/health',
+  },
+  '/options': {
+    method: 'GET',
+    url: '/options',
   },
 }
 

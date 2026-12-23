@@ -1,6 +1,9 @@
 import { Router } from 'express'
 
+import { getEquipmentOptions } from '../controllers/equipmentList.controller'
 import { getPeriodization, proxyPeriodization } from '../controllers/periodization.controller'
+
+import programRouter from './program.route'
 
 const router = Router()
 
@@ -14,5 +17,7 @@ router.post('/generate-plan', proxyPeriodization)
 router.post('/generate-candidates', proxyPeriodization)
 router.post('/workout-feedback', proxyPeriodization)
 router.post('/complete-week', proxyPeriodization)
+router.get('/options', getEquipmentOptions)
+router.use('/programs', programRouter)
 
 export default router
