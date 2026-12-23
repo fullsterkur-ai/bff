@@ -7,6 +7,7 @@ import { httpLogger, logger } from './core/logger'
 import NotImplementedError from './errors/NotImplementedError'
 import authRouter from './routes/auth.route'
 import liftAnalyzerRouter from './routes/lift-analyzer.route'
+import mediaRouter from './routes/media.route'
 import periodizationRouter from './routes/periodization.route'
 import userRouter from './routes/user.route'
 import createResponse from './utils/createResponse'
@@ -32,6 +33,7 @@ app.get('/', (_req: Request, res: Response) =>
 app.use('/users', userRouter)
 app.use('/auth', authRouter)
 app.use('/training/analyzer', liftAnalyzerRouter)
+app.use('/media', mediaRouter)
 app.use('/training/periodization', periodizationRouter)
 
 app.use((_req: Request, res: Response, _next: NextFunction) =>
