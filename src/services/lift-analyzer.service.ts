@@ -30,7 +30,7 @@ const getHealth = async (): Promise<Health> => {
 }
 
 const getAnalysis = async (analysisId: string): Promise<AnalysisResult> => {
-  const res = await client.get<AnalysisResult>(`/analyses/${analysisId}`)
+  const res = await client.get<AnalysisResult>(`/analyses/${encodeURIComponent(analysisId)}`)
   return res.data
 }
 

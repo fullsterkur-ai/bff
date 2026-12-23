@@ -62,6 +62,9 @@ export const getAnalysis = async (
   try {
     const { analysisId } = req.params
     if (!analysisId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+    if (!analysisId || typeof analysisId !== 'string')
+      return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
     const analysis = await liftAnalyzerService.getAnalysis(analysisId)
     return createResponse(res, StatusCodes.OK, analysis)
   } catch (error) {
