@@ -34,6 +34,7 @@
 
 - [Node.js](https://nodejs.org/)
 - [pnpm](https://pnpm.io/installation)
+- [RabbitMQ](https://www.rabbitmq.com)
 
 ### Installation
 
@@ -47,7 +48,15 @@
    pnpm install
    ```
 
+3. Create the configuration file
+    ```
+    cp .env.example .env
+    # add the necessary configuration details after creating the file
+    ```
+
 ### Running the Service
+
+First ensure the necessary services are running (mongodb, rabbitmq). Then simply run the following command.
 
 ```
 pnpm run dev
