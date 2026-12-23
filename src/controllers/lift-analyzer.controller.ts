@@ -1,8 +1,12 @@
-import { StatusCodes } from 'http-status-codes'
+import { ReasonPhrases, StatusCodes } from 'http-status-codes'
+import mongoose from 'mongoose'
 
 import liftAnalyzerService from '../services/lift-analyzer.service'
+import liftAnalyzerQueueService from '../services/lift-analyzer-queue.service'
+import mediaService from '../services/media.service'
 import createResponse from '../utils/createResponse'
 
+import type { TypedRequest } from '../types/express'
 import type { NextFunction, Request, Response } from 'express'
 
 export const getLiftAnalyzer = async (
@@ -14,6 +18,55 @@ export const getLiftAnalyzer = async (
     const details = await liftAnalyzerService.getServiceDetails()
     const health = await liftAnalyzerService.getHealth()
     return createResponse(res, StatusCodes.OK, { ...details, ...health })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const analyzeFootage = async (
+  req: TypedRequest<{ uuid?: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const userId = req.user?.id
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
+
+    const { uuid } = req.body
+    if (!uuid || typeof uuid !== 'string')
+      return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    const media = await mediaService.getMediaForUserWithUUID(
+      new mongoose.Types.ObjectId(userId),
+      uuid.toString().trim(),
+    )
+    if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
+    if (!media.created || !media.uuid)
+      return createResponse(res, StatusCodes.FAILED_DEPENDENCY, ReasonPhrases.FAILED_DEPENDENCY)
+    await liftAnalyzerQueueService.send({
+      action: 'process.start',
+      analysisId: media.uuid,
+    })
+    return createResponse(res, StatusCodes.CREATED, ReasonPhrases.CREATED)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getAnalysis = async (
+  req: TypedRequest<unknown, { analysisId?: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const { analysisId } = req.params
+    if (!analysisId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+    if (!analysisId || typeof analysisId !== 'string')
+      return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    const analysis = await liftAnalyzerService.getAnalysis(analysisId)
+    return createResponse(res, StatusCodes.OK, analysis)
   } catch (error) {
     next(error)
   }
