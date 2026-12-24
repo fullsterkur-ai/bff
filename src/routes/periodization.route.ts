@@ -11,7 +11,6 @@ const router = Router()
 router.get('/', getPeriodization)
 router.use(protect)
 // Periodization API endpoints
-router.get('/training-dashboard', proxyPeriodization)
 
 router.post('/generate-plan', proxyPeriodization)
 router.post('/generate-candidates', proxyPeriodization)
