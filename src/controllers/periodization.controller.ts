@@ -1,6 +1,7 @@
 import axios from 'axios'
-import { StatusCodes } from 'http-status-codes'
+import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 
+import { logger } from '../core/logger'
 import periodizationService from '../services/periodization.service'
 import createResponse from '../utils/createResponse'
 
@@ -44,8 +45,8 @@ export const proxyPeriodization = async (
       if (error.response) {
         return res.status(error.response.status).json(error.response.data)
       }
-
-      return createResponse(res, StatusCodes.BAD_GATEWAY, 'Periodization service is unavailable')
+      logger.error('Periodization service is unavailable')
+      return createResponse(res, StatusCodes.BAD_GATEWAY, ReasonPhrases.BAD_GATEWAY)
     }
 
     next(error)
