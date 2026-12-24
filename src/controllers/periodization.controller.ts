@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { StatusCodes } from 'http-status-codes'
 
+import { logger } from '../core/logger'
 import periodizationService from '../services/periodization.service'
 import createResponse from '../utils/createResponse'
 
@@ -30,7 +31,12 @@ export const proxyPeriodization = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
-    const response = await periodizationService.forwardRequest(req.method, req.path, req.body)
+    const response = await periodizationService.forwardRequest(
+      req.method,
+      req.path,
+      req.body,
+      req.user?.id,
+    )
 
     return res.status(response.status).json(response.data)
   } catch (error) {
@@ -41,8 +47,17 @@ export const proxyPeriodization = async (
 
     // Handle errors returned by the Python service.
     if (axios.isAxiosError(error)) {
+      const responseData: unknown = error.response?.data
+
+      logger.error('Periodization service error', {
+        status: error.response?.status,
+        data: responseData,
+        url: error.config?.url,
+        baseURL: error.config?.baseURL,
+      })
+
       if (error.response) {
-        return res.status(error.response.status).json(error.response.data)
+        return res.status(error.response.status).json(responseData)
       }
 
       return createResponse(res, StatusCodes.BAD_GATEWAY, 'Periodization service is unavailable')

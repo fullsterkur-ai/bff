@@ -1,5 +1,7 @@
 import axios, { type AxiosResponse, type Method } from 'axios'
 
+import { logger } from '../core/logger'
+
 import 'dotenv/config'
 
 interface ServiceDetails {
@@ -66,7 +68,44 @@ const allowedEndpoints: Record<string, AllowedEndpoint> = {
     method: 'GET',
     url: '/options',
   },
+  '/accept-plan': {
+    method: 'POST',
+    url: '/accept-plan',
+  },
+
+  '/my-programmes': {
+    method: 'GET',
+    url: '/my-programmes',
+  },
+  '/active-programme': {
+    method: 'GET',
+    url: '/active-programme',
+  },
+  '/active-programme/complete-session': {
+    method: 'POST',
+    url: '/active-programme/complete-session',
+  },
+  '/my-programmes/create': {
+    method: 'POST',
+    url: '/my-programmes',
+  },
+  '/generate-full-plan': {
+    method: 'POST',
+    url: '/generate-full-plan',
+  },
+  '/active-programme/activate': {
+    method: 'PUT',
+    url: '/active-programme',
+  },
 }
+
+const dynamicEndpoints = [
+  {
+    pattern: /^\/my-programmes\/([a-fA-F0-9]{24})$/,
+    methods: ['GET', 'DELETE'],
+    url: (match: RegExpMatchArray) => `/my-programmes/${match[1]}`,
+  },
+]
 
 const getServiceDetails = async (): Promise<ServiceDetails> => {
   const res = await client.get<ServiceDetails>('/')
@@ -82,6 +121,7 @@ const forwardRequest = async (
   method: string,
   path: string,
   data?: unknown,
+  userId?: string,
 ): Promise<AxiosResponse> => {
   // The Express route prefix is not part of the Python API.
   const routePrefix = '/training/periodization'
@@ -97,23 +137,61 @@ const forwardRequest = async (
   // Find an exact match in the server-side allowlist.
   const endpoint = allowedEndpoints[normalizedPath]
 
-  if (!endpoint) {
+  const dynamicEndpoint = dynamicEndpoints
+    .map((item) => {
+      const match = normalizedPath.match(item.pattern)
+
+      return match ? { item, match } : null
+    })
+    .find((item) => item !== null)
+
+  const selectedEndpoint =
+    endpoint ??
+    (dynamicEndpoint
+      ? {
+          method: method.toUpperCase() as Method,
+          url: dynamicEndpoint.item.url(dynamicEndpoint.match),
+        }
+      : undefined)
+
+  if (!selectedEndpoint) {
     throw Object.assign(new Error('Periodization endpoint is not allowed'), { statusCode: 404 })
   }
 
-  // Validate the method against the allowlist.
-  if (method.toUpperCase() !== endpoint.method) {
+  if (dynamicEndpoint && !dynamicEndpoint.item.methods.includes(method.toUpperCase())) {
+    throw Object.assign(new Error('HTTP method is not allowed'), { statusCode: 405 })
+  }
+
+  if (method.toUpperCase() !== selectedEndpoint.method) {
     throw Object.assign(new Error('HTTP method is not allowed for this endpoint'), {
       statusCode: 405,
     })
   }
 
-  // The outgoing URL and method are selected exclusively
-  // from predefined server-side values.
+  if (!userId) {
+    throw Object.assign(new Error('Authenticated user is required'), { statusCode: 401 })
+  }
+
+  const internalToken = process.env.PERIODIZATION_INTERNAL_TOKEN
+
+  if (!internalToken) {
+    throw new Error('PERIODIZATION_INTERNAL_TOKEN is not configured')
+  }
+  logger.debug('Periodization proxy', {
+    originalPath: path,
+    normalizedPath,
+    method: method.toUpperCase(),
+    selectedEndpoint,
+    baseURL: client.defaults.baseURL,
+  })
   return client.request({
-    method: endpoint.method,
-    url: endpoint.url,
+    method: selectedEndpoint.method,
+    url: selectedEndpoint.url,
     data,
+    headers: {
+      'X-User-ID': userId,
+      'X-Internal-Token': internalToken,
+    },
   })
 }
 
