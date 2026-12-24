@@ -19,6 +19,7 @@ router.post('/complete-week', proxyPeriodization)
 router.get('/options', getEquipmentOptions)
 router.use('/programs', programRouter)
 router.post('/accept-plan', proxyPeriodization)
+router.get('/training-history', proxyPeriodization)
 
 // User programme management
 router.get('/my-programmes', proxyPeriodization)
