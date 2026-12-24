@@ -1,8 +1,8 @@
 import { StatusCodes } from 'http-status-codes'
 import mongoose from 'mongoose'
 
+import { canManageProgram } from '../middlewares/program.middelware'
 import { Program } from '../models/program.model'
-import { UserRole } from '../models/user.model'
 import createResponse from '../utils/createResponse'
 
 import type { NextFunction, Request, Response } from 'express'
@@ -22,26 +22,6 @@ interface ProgramRequestBody {
 }
 
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-const canManageProgram = (program: { createdBy: unknown }, req: Request): boolean => {
-  const { createdBy } = program
-
-  let creatorId: string | undefined
-
-  if (typeof createdBy === 'string') {
-    creatorId = createdBy
-  } else if (createdBy !== null && typeof createdBy === 'object' && '_id' in createdBy) {
-    const id = (createdBy as { _id?: unknown })._id
-    creatorId = id === null ? undefined : String(id)
-  } else if (createdBy !== null) {
-    creatorId = String(createdBy)
-  }
-
-  const isAdmin = req.user?.roles.includes(UserRole.ADMIN) === true
-  const isCreator = creatorId === req.user?.id
-
-  return isAdmin || isCreator
-}
 
 // GET /programs
 export const getPrograms = async (
@@ -168,31 +148,7 @@ export const updateProgram = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
-    const id = req.params.id.toString()
-
-    if (!mongoose.isValidObjectId(id)) {
-      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid program ID')
-    }
-
-    // Find the active program.
-    const program = await Program.findOne({
-      _id: id,
-      isActive: true,
-    })
-
-    if (!program) {
-      return createResponse(res, StatusCodes.NOT_FOUND, 'Program not found')
-    }
-
-    // Only the creator or an admin can update it.
-    if (!canManageProgram(program, req)) {
-      return createResponse(
-        res,
-        StatusCodes.FORBIDDEN,
-        'You are not authorized to update this program',
-      )
-    }
-
+    const program = res.locals.program as InstanceType<typeof Program>
     const allowedFields: (keyof ProgramRequestBody)[] = [
       'name',
       'goal',
@@ -239,30 +195,7 @@ export const deleteProgram = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
-    const id = req.params.id.toString()
-
-    if (!mongoose.isValidObjectId(id)) {
-      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid program ID')
-    }
-
-    const program = await Program.findOne({
-      _id: id,
-      isActive: true,
-    })
-
-    if (!program) {
-      return createResponse(res, StatusCodes.NOT_FOUND, 'Program not found')
-    }
-
-    // Only the creator or an admin can delete it.
-    if (!canManageProgram(program, req)) {
-      return createResponse(
-        res,
-        StatusCodes.FORBIDDEN,
-        'You are not authorized to delete this program',
-      )
-    }
-
+    const program = res.locals.program as InstanceType<typeof Program>
     program.isActive = false
 
     await program.save()
