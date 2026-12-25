@@ -68,35 +68,6 @@ const allowedEndpoints: Record<string, AllowedEndpoint> = {
     method: 'GET',
     url: '/options',
   },
-  '/accept-plan': {
-    method: 'POST',
-    url: '/accept-plan',
-  },
-
-  '/my-programmes': {
-    method: 'GET',
-    url: '/my-programmes',
-  },
-  '/active-programme': {
-    method: 'GET',
-    url: '/active-programme',
-  },
-  '/active-programme/complete-session': {
-    method: 'POST',
-    url: '/active-programme/complete-session',
-  },
-  '/my-programmes/create': {
-    method: 'POST',
-    url: '/my-programmes',
-  },
-  '/generate-full-plan': {
-    method: 'POST',
-    url: '/generate-full-plan',
-  },
-  '/active-programme/activate': {
-    method: 'PUT',
-    url: '/active-programme',
-  },
 }
 
 const dynamicEndpoints = [
