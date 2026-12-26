@@ -1,15 +1,7 @@
 import { Router } from 'express'
 
-import {
-  createProgram,
-  deleteProgram,
-  getProgram,
-  getPrograms,
-  updateProgram,
-} from '../controllers/program.controller'
-import { protect, requireRoles } from '../middlewares/auth.middleware'
-import { requireProgramManager } from '../middlewares/program.middelware'
-import { UserRole } from '../models/user.model'
+import { proxyPeriodization } from '../controllers/periodization.controller'
+import { protect } from '../middlewares/auth.middleware'
 
 const router = Router()
 
@@ -17,14 +9,11 @@ const router = Router()
 router.use(protect)
 
 // Browsing programs.
-router.get('/', getPrograms)
-router.get('/:id', getProgram)
+router.get('/', proxyPeriodization)
+router.get('/:id', proxyPeriodization)
 
-// Only coaches and admins can manage programs.
-const expertAccess = requireRoles([UserRole.COACH, UserRole.ADMIN], 'one')
-
-router.post('/', expertAccess, createProgram)
-router.put('/:id', expertAccess, requireProgramManager, updateProgram)
-router.delete('/:id', expertAccess, requireProgramManager, deleteProgram)
+router.post('/', proxyPeriodization)
+router.put('/:id', proxyPeriodization)
+router.delete('/:id', proxyPeriodization)
 
 export default router

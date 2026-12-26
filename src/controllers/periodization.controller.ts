@@ -33,7 +33,7 @@ export const proxyPeriodization = async (
   try {
     const response = await periodizationService.forwardRequest(
       req.method,
-      req.path,
+      req.originalUrl,
       req.body,
       req.user?.id,
     )
