@@ -68,16 +68,17 @@ const allowedEndpoints: Record<string, AllowedEndpoint> = {
     method: 'GET',
     url: '/options',
   },
-  '/programs': {
-    method: 'POST',
-    url: '/my-programmes',
-  },
 }
 
 const dynamicEndpoints = [
   {
-    pattern: /^\/programs\/([a-fA-F0-9]{24})$/,
-    methods: ['GET', 'DELETE'],
+    pattern: /^\/my-programmes$/,
+    methods: ['GET', 'POST'],
+    url: () => '/my-programmes',
+  },
+  {
+    pattern: /^\/my-programmes\/([a-fA-F0-9]{24})$/,
+    methods: ['GET', 'PUT', 'DELETE'],
     url: (match: RegExpMatchArray) => `/my-programmes/${match[1]}`,
   },
 ]
@@ -109,6 +110,7 @@ const forwardRequest = async (
     normalizedPath = path.substring(routePrefix.length)
   }
   normalizedPath = normalizedPath.replace(/\/+$/, '') || '/'
+  logger.debug(normalizedPath)
 
   // Find an exact match in the server-side allowlist.
   const endpoint = allowedEndpoints[normalizedPath]

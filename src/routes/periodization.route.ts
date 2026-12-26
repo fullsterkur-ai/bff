@@ -4,7 +4,6 @@ import { getEquipmentOptions } from '../controllers/equipmentList.controller'
 import { getPeriodization, proxyPeriodization } from '../controllers/periodization.controller'
 import { protect } from '../middlewares/auth.middleware'
 
-import programRouter from './program.route'
 const router = Router()
 
 // Service information and health
@@ -17,12 +16,11 @@ router.post('/generate-candidates', proxyPeriodization)
 router.post('/workout-feedback', proxyPeriodization)
 router.post('/complete-week', proxyPeriodization)
 router.get('/options', getEquipmentOptions)
-router.use('/programs', programRouter)
 router.post('/accept-plan', proxyPeriodization)
 
 // User programme management
 router.get('/my-programmes', proxyPeriodization)
-router.post('/my-programmes/create', proxyPeriodization)
+router.post('/my-programmes/', proxyPeriodization)
 router.get('/my-programmes/:id', proxyPeriodization)
 router.delete('/my-programmes/:id', proxyPeriodization)
 
