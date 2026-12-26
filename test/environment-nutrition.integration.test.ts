@@ -5,6 +5,8 @@ import test from 'node:test'
 import UpstreamServiceError from '../src/errors/UpstreamServiceError'
 import environmentNutritionService from '../src/services/environment-nutrition.service'
 import {
+  toTeqsPayload,
+  toTimingPayload,
   validateEnvironmentQuery,
   validateTeqsRequest,
   validateTimingRequest,
@@ -35,6 +37,17 @@ void test('environment and nutrition request validation mirrors FastAPI boundari
   assert.deepEqual(validateTimingRequest({ planned_duration_min: 0, planned_intensity_1_10: 8 }), {
     valid: false,
     message: 'planned_duration_min must be greater than 0 and at most 360',
+  })
+})
+
+void test('only validated fields are forwarded to the engine', () => {
+  assert.deepEqual(toTeqsPayload({ temperature_c: 28, environment_type: 'OUTDOOR', url: 'x' }), {
+    temperature_c: 28,
+    environment_type: 'OUTDOOR',
+  })
+  assert.deepEqual(toTimingPayload({ planned_duration_min: 75, workout_type: 'Legs', url: 'x' }), {
+    planned_duration_min: 75,
+    workout_type: 'Legs',
   })
 })
 

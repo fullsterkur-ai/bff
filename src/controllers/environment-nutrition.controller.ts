@@ -7,6 +7,8 @@ import { NutritionPlan } from '../models/nutrition-plan.model'
 import environmentNutritionService from '../services/environment-nutrition.service'
 import createResponse from '../utils/createResponse'
 import {
+  toTeqsPayload,
+  toTimingPayload,
   validateEnvironmentQuery,
   validateTeqsRequest,
   validateTimingRequest,
@@ -72,7 +74,7 @@ export const evaluateTeqs = async (
   }
 
   try {
-    const result = await environmentNutritionService.evaluateTeqs(req.body as object)
+    const result = await environmentNutritionService.evaluateTeqs(toTeqsPayload(req.body as object))
     return createResponse(res, StatusCodes.OK, result as object)
   } catch (error) {
     next(error)
@@ -90,7 +92,9 @@ export const evaluateTiming = async (
   }
 
   try {
-    const result = await environmentNutritionService.evaluateTiming(req.body as object)
+    const result = await environmentNutritionService.evaluateTiming(
+      toTimingPayload(req.body as object),
+    )
     return createResponse(res, StatusCodes.OK, result as object)
   } catch (error) {
     next(error)

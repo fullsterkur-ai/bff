@@ -115,3 +115,38 @@ export const validateTimingRequest = (value: unknown): ValidationResult => {
 
   return { valid: true }
 }
+
+const teqsFields = [
+  'temperature_c',
+  'humidity_pct',
+  'air_quality_index',
+  'sleep_hours',
+  'sleep_quality_1_5',
+  'mood_readiness_1_5',
+  'environment_type',
+  'environmental_data_source',
+]
+
+const timingFields = [
+  'planned_duration_min',
+  'planned_intensity_1_10',
+  'experimental_teqs_score',
+  'temperature_c',
+  'humidity_pct',
+  'environmental_data_age_minutes',
+  'sleep_hours',
+  'readiness_1_5',
+  'environment_type',
+  'environmental_data_source',
+  'pre_workout_meal_timing_category',
+  'workout_type',
+]
+
+const pickFields = (body: object, fields: string[]): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(body).filter(([field]) => fields.includes(field)))
+
+// Only the fields checked above are forwarded; anything else in the request is dropped.
+export const toTeqsPayload = (body: object): Record<string, unknown> => pickFields(body, teqsFields)
+
+export const toTimingPayload = (body: object): Record<string, unknown> =>
+  pickFields(body, timingFields)
