@@ -60,10 +60,20 @@ export const getAnalysis = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
+    const userId = req.user?.id
     const { analysisId } = req.params
+
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
     if (!analysisId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
     if (!analysisId || typeof analysisId !== 'string')
       return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
+
+    const media = await mediaService.getMediaForUserWithUUID(
+      new mongoose.Types.ObjectId(userId),
+      analysisId.toString().trim(),
+    )
+    if (!media) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
 
     const analysis = await liftAnalyzerService.getAnalysis(analysisId)
     return createResponse(res, StatusCodes.OK, analysis)
