@@ -22,11 +22,70 @@ export const login = async (
     const { password } = req.body
     if (!email || !password)
       return createResponse(res, StatusCodes.BAD_REQUEST, 'email and password is required')
-    const token = await authService.login(email, password)
-    return createResponse(res, StatusCodes.OK, { token, type: 'Bearer' })
+    const tokens = await authService.login(email, password)
+    return createResponse(res, StatusCodes.OK, { ...tokens, type: 'Bearer' })
   } catch (error) {
     if (error instanceof AppError)
       return createResponse(res, StatusCodes.UNAUTHORIZED, 'Invalid credentials')
+    next(error)
+  }
+}
+
+interface RefreshTokenBody {
+  refreshToken?: unknown
+}
+
+export const refresh = async (
+  req: TypedRequest<RefreshTokenBody | undefined>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const refreshToken = req.body?.refreshToken
+    if (typeof refreshToken !== 'string' || !refreshToken)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'refreshToken is required')
+    const tokens = await authService.refresh(refreshToken)
+    return createResponse(res, StatusCodes.OK, { ...tokens, type: 'Bearer' })
+  } catch (error) {
+    if (error instanceof AppError)
+      return createResponse(res, StatusCodes.UNAUTHORIZED, 'Invalid refresh token')
+    next(error)
+  }
+}
+
+export const logout = async (
+  req: TypedRequest<RefreshTokenBody | undefined>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const refreshToken = req.body?.refreshToken
+    if (typeof refreshToken !== 'string' || !refreshToken)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'refreshToken is required')
+    await authService.logout(refreshToken)
+    return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
+  } catch (error) {
+    next(error)
+  }
+}
+
+interface IntrospectBody {
+  token?: unknown
+}
+
+export const introspect = async (
+  req: TypedRequest<IntrospectBody | undefined>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const id = req.user?.id
+    if (!id) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    const token = req.body?.token
+    if (typeof token !== 'string' || !token)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'token is required')
+    return createResponse(res, StatusCodes.OK, await authService.introspect(token, id))
+  } catch (error) {
     next(error)
   }
 }
@@ -45,8 +104,8 @@ export const updatePassword = async (
     if (!id) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
     const user = await User.findById(id)
     if (!user) return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
-    await authService.updatePassword(user, req.body.password)
-    return createResponse(res, StatusCodes.OK, ReasonPhrases.OK)
+    const tokens = await authService.updatePassword(user, req.body.password)
+    return createResponse(res, StatusCodes.OK, { ...tokens, type: 'Bearer' })
   } catch (error) {
     next(error)
   }
