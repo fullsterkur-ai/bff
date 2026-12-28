@@ -1,4 +1,5 @@
 import { logger } from '../core/logger'
+import AppError from '../errors/AppError'
 
 import BaseQueue from './mq.service'
 
@@ -10,6 +11,7 @@ class LiftAnalyzerQueue extends BaseQueue implements ProviderQueue {
 
   async send(message: object): Promise<void> {
     const channel = await this.getChannel()
+    if (!channel) throw new AppError('Failed to get a queue channel')
     await this.assertQueue(channel)
     channel.sendToQueue(this.QUEUE_NAME, Buffer.from(JSON.stringify(message)), { persistent: true })
   }
