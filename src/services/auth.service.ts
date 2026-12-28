@@ -1,3 +1,9 @@
+/**
+ * Authentication Service
+ *
+ * Handles password hashing/verification, JWT issuance, local email/password login,
+ * and Google OAuth 2.0 token verification + automatic user lookup/provisioning.
+ */
 import axios from 'axios'
 import bcrypt from 'bcrypt'
 import dotenv from 'dotenv'
@@ -69,6 +75,10 @@ const getAllowedGoogleClientIds = (): string[] => {
     .filter(Boolean)
 }
 
+/**
+ * Verifies either a Google ID token (Android/iOS/Web) via google-auth-library
+ * or a Google OAuth access token (Flutter Web) via Google's userinfo endpoint.
+ */
 const verifyGoogleToken = async (
   idToken?: string,
   accessToken?: string,
@@ -121,6 +131,10 @@ const verifyGoogleToken = async (
   throw new UnauthorizedError('Google idToken or accessToken is required')
 }
 
+/**
+ * Generates a unique username (5-30 chars) matching UserSchema constraints
+ * when provisioning a brand-new account from a Google profile.
+ */
 const generateUniqueGoogleUsername = async (rawName: string, email: string): Promise<string> => {
   let base = rawName.replace(/[^a-zA-Z0-9 _.-]/g, '').trim()
   if (base.length < 5) {
@@ -141,6 +155,12 @@ const generateUniqueGoogleUsername = async (rawName: string, email: string): Pro
   return candidate
 }
 
+/**
+ * Authenticates a user via Google OAuth:
+ * 1. Verifies the Google ID or access token and extracts verified email/sub.
+ * 2. Finds an existing user (linking googleId if needed) or creates a new account.
+ * 3. Issues the standard BFF JWT and returns onboarding status.
+ */
 const loginWithGoogle = async (
   idToken?: string,
   accessToken?: string,

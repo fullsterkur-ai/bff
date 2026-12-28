@@ -11,6 +11,7 @@ import type { QueryFilter } from 'mongoose'
 
 const DEFAULT_PROJECTION = { password: false }
 
+// Persists a new user, hashing the password only when provided (local accounts)
 const createUser = async (user: InstanceType<typeof User>): Promise<void> => {
   if (user.password) {
     user.password = await authService.hashPassword(user.password)

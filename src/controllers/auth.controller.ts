@@ -1,3 +1,9 @@
+/**
+ * Authentication Controller
+ *
+ * Express request handlers for local login (POST /auth/login),
+ * Google OAuth 2.0 login/signup (POST /auth/google), and password updates.
+ */
 import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 
 import AppError from '../errors/AppError'
@@ -36,6 +42,7 @@ interface GoogleAuthBody {
   accessToken?: string
 }
 
+// Exchanges a verified Google ID token or access token for a BFF Bearer JWT
 export const googleAuth = async (
   req: TypedRequest<GoogleAuthBody>,
   res: Response,

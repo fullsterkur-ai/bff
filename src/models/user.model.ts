@@ -1,3 +1,9 @@
+/**
+ * User Mongoose Model
+ *
+ * Defines the athlete/coach/admin account schema, preferences, and authentication
+ * fields supporting both local email/password accounts and Google OAuth 2.0 sign-in.
+ */
 import mongoose from 'mongoose'
 
 export enum UserRole {
@@ -79,17 +85,20 @@ const UserSchema = new mongoose.Schema(
       max: 4,
       message: 'Invalid experience level',
     },
+    // Password hash is required only for local accounts; Google OAuth users authenticate via Google tokens
     password: {
       type: String,
       required(this: { authProvider?: string }) {
         return this.authProvider !== 'google'
       },
     },
+    // Unique Google account subject ID ("sub") linked when signing in with Google OAuth
     googleId: {
       type: String,
       unique: true,
       sparse: true,
     },
+    // Tracks whether the account was originally created via local credentials or Google OAuth
     authProvider: {
       type: String,
       enum: ['local', 'google'],
