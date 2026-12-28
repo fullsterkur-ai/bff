@@ -11,7 +11,7 @@ class LiftAnalyzerQueue extends BaseQueue implements ProviderQueue {
   async send(message: object): Promise<void> {
     const channel = await this.getChannel()
     await this.assertQueue(channel)
-    channel.sendToQueue(this.QUEUE_NAME, Buffer.from(JSON.stringify(message)))
+    channel.sendToQueue(this.QUEUE_NAME, Buffer.from(JSON.stringify(message)), { persistent: true })
   }
 
   async assertQueue(channel: Channel): Promise<void> {
