@@ -1,6 +1,8 @@
+import axios from 'axios'
 import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 import mongoose from 'mongoose'
 
+import { logger } from '../core/logger'
 import NotFoundError from '../errors/NotFoundError'
 import liftAnalyzerService from '../services/lift-analyzer.service'
 import liftAnalyzerQueueService from '../services/lift-analyzer-queue.service'
@@ -20,6 +22,15 @@ export const getLiftAnalyzer = async (
     const health = await liftAnalyzerService.getHealth()
     return createResponse(res, StatusCodes.OK, { ...details, ...health })
   } catch (error) {
+    if (axios.isAxiosError(error) && !error.response) {
+      logger.error('Lift analyzer unreachable', {
+        message: error.message,
+        code: error.code,
+        method: error.config?.method,
+        url: error.config?.url,
+      })
+      return createResponse(res, StatusCodes.SERVICE_UNAVAILABLE, ReasonPhrases.SERVICE_UNAVAILABLE)
+    }
     next(error)
   }
 }
@@ -51,6 +62,15 @@ export const analyzeFootage = async (
     })
     return createResponse(res, StatusCodes.CREATED, ReasonPhrases.CREATED)
   } catch (error) {
+    if (axios.isAxiosError(error) && !error.response) {
+      logger.error('Lift analyzer unreachable', {
+        message: error.message,
+        code: error.code,
+        method: error.config?.method,
+        url: error.config?.url,
+      })
+      return createResponse(res, StatusCodes.SERVICE_UNAVAILABLE, ReasonPhrases.SERVICE_UNAVAILABLE)
+    }
     next(error)
   }
 }
@@ -78,6 +98,15 @@ export const getAnalysis = async (
     const analysis = await liftAnalyzerService.getAnalysis(analysisId)
     return createResponse(res, StatusCodes.OK, analysis)
   } catch (error) {
+    if (axios.isAxiosError(error) && !error.response) {
+      logger.error('Lift analyzer unreachable', {
+        message: error.message,
+        code: error.code,
+        method: error.config?.method,
+        url: error.config?.url,
+      })
+      return createResponse(res, StatusCodes.SERVICE_UNAVAILABLE, ReasonPhrases.SERVICE_UNAVAILABLE)
+    }
     if (error instanceof NotFoundError)
       return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
     next(error)
