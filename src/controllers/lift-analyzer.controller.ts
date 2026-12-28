@@ -1,6 +1,7 @@
 import { ReasonPhrases, StatusCodes } from 'http-status-codes'
 import mongoose from 'mongoose'
 
+import NotFoundError from '../errors/NotFoundError'
 import liftAnalyzerService from '../services/lift-analyzer.service'
 import liftAnalyzerQueueService from '../services/lift-analyzer-queue.service'
 import mediaService from '../services/media.service'
@@ -65,7 +66,6 @@ export const getAnalysis = async (
 
     if (!mongoose.isValidObjectId(userId))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid id')
-    if (!analysisId) return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
     if (!analysisId || typeof analysisId !== 'string')
       return createResponse(res, StatusCodes.BAD_REQUEST, ReasonPhrases.BAD_REQUEST)
 
@@ -78,6 +78,8 @@ export const getAnalysis = async (
     const analysis = await liftAnalyzerService.getAnalysis(analysisId)
     return createResponse(res, StatusCodes.OK, analysis)
   } catch (error) {
+    if (error instanceof NotFoundError)
+      return createResponse(res, StatusCodes.NOT_FOUND, ReasonPhrases.NOT_FOUND)
     next(error)
   }
 }

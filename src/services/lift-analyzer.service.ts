@@ -1,4 +1,7 @@
 import axios from 'axios'
+import { StatusCodes } from 'http-status-codes'
+
+import NotFoundError from '../errors/NotFoundError'
 
 interface ServiceDetails {
   service: string
@@ -31,6 +34,14 @@ const getHealth = async (): Promise<Health> => {
 
 const getAnalysis = async (analysisId: string): Promise<AnalysisResult> => {
   const res = await client.get<AnalysisResult>(`/analyses/${encodeURIComponent(analysisId)}`)
+  if (res.status !== StatusCodes.OK) {
+    switch (res.status) {
+      case StatusCodes.NOT_FOUND:
+        throw new NotFoundError()
+      default:
+        throw new Error(res.statusText)
+    }
+  }
   return res.data
 }
 
