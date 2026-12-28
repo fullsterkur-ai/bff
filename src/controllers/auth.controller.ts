@@ -31,6 +31,35 @@ export const login = async (
   }
 }
 
+interface GoogleAuthBody {
+  idToken?: string
+  accessToken?: string
+}
+
+export const googleAuth = async (
+  req: TypedRequest<GoogleAuthBody>,
+  res: Response,
+  next: NextFunction,
+): Promise<Response | void> => {
+  try {
+    const { idToken, accessToken } = req.body
+    if (!idToken && !accessToken)
+      return createResponse(res, StatusCodes.BAD_REQUEST, 'idToken or accessToken is required')
+
+    const result = await authService.loginWithGoogle(idToken, accessToken)
+    return createResponse(res, StatusCodes.OK, {
+      token: result.token,
+      type: 'Bearer',
+      isNewUser: result.isNewUser,
+      onboarded: result.onboarded,
+    })
+  } catch (error) {
+    if (error instanceof AppError)
+      return createResponse(res, StatusCodes.UNAUTHORIZED, error.message || 'Google login failed')
+    next(error)
+  }
+}
+
 interface UpdatePasswordBody {
   password: string
 }

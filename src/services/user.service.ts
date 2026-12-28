@@ -12,7 +12,9 @@ import type { QueryFilter } from 'mongoose'
 const DEFAULT_PROJECTION = { password: false }
 
 const createUser = async (user: InstanceType<typeof User>): Promise<void> => {
-  user.password = await authService.hashPassword(user.password)
+  if (user.password) {
+    user.password = await authService.hashPassword(user.password)
+  }
   await user.save()
   logger.debug(`Created user`, { user })
 }
