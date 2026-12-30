@@ -103,9 +103,9 @@ const logout = async (refreshToken: string): Promise<void> => {
 }
 
 const getTokenInfo = async (token: string): Promise<TokenInfo> => {
-  if (!process.env.JWT_SECRET) throw new AppError('JWT_SECRET is not present in .env')
+  ensureJwtSecret()
   try {
-    const claims = jwt.verify(token, process.env.JWT_SECRET) as AuthUser & { exp: number }
+    const claims = jwt.verify(token, process.env.JWT_SECRET as string) as AuthUser & { exp: number }
     return { active: true, token_type: 'access_token', sub: claims.id, exp: claims.exp }
   } catch {
     // not a valid access token, so check if it is a refresh token
