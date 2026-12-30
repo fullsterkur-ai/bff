@@ -1,4 +1,5 @@
 import { ReasonPhrases, StatusCodes } from 'http-status-codes'
+import mongoose from 'mongoose'
 
 import athleteDiaryService from '../services/athlete-diary.service'
 import createResponse from '../utils/createResponse'
@@ -15,10 +16,15 @@ export const getDiary = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
-    const owner = req.user?.id
-    if (!owner) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    const userId = req.user?.id
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
 
-    return createResponse(res, StatusCodes.OK, await athleteDiaryService.getDiary(owner))
+    return createResponse(
+      res,
+      StatusCodes.OK,
+      await athleteDiaryService.getDiary(new mongoose.Types.ObjectId(userId)),
+    )
   } catch (error) {
     next(error)
   }
@@ -35,10 +41,12 @@ export const saveDiary = async (
   next: NextFunction,
 ): Promise<Response | void> => {
   try {
-    const owner = req.user?.id
-    if (!owner) return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
+    const userId = req.user?.id
+    if (!mongoose.isValidObjectId(userId))
+      return createResponse(res, StatusCodes.UNAUTHORIZED, ReasonPhrases.UNAUTHORIZED)
 
-    const { revision, data } = req.body ?? {}
+    const { data, ...body } = req.body ?? {}
+    const revision = typeof body.revision === 'number' ? body.revision : -1
     if (!Number.isSafeInteger(revision) || revision < 0)
       return createResponse(res, StatusCodes.BAD_REQUEST, 'revision must be a whole number')
     if (!data || typeof data !== 'object' || Array.isArray(data))
@@ -46,7 +54,11 @@ export const saveDiary = async (
     if (LIST_KEYS.some((key) => data[key] !== undefined && !Array.isArray(data[key])))
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Diary records must be lists')
 
-    const saved = await athleteDiaryService.saveDiary(owner, revision, data)
+    const saved = await athleteDiaryService.saveDiary(
+      new mongoose.Types.ObjectId(userId),
+      revision,
+      data,
+    )
     if (saved === null)
       return createResponse(res, StatusCodes.CONFLICT, 'Diary changed on another device')
 

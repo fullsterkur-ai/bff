@@ -1,11 +1,15 @@
 import { AthleteDiary } from '../models/athlete-diary.model'
 import { User } from '../models/user.model'
 
+import type mongoose from 'mongoose'
+
 export type DiaryData = Record<string, unknown>
 
 const isDuplicateKey = (error: unknown): boolean => (error as { code?: number }).code === 11000
 
-const getDiary = async (owner: string): Promise<{ revision: number; data: DiaryData }> => {
+const getDiary = async (
+  owner: mongoose.Types.ObjectId,
+): Promise<{ revision: number; data: DiaryData }> => {
   const diary = await AthleteDiary.findOne({ owner }).lean()
   const data = (diary?.data ?? {}) as DiaryData
 
@@ -19,13 +23,13 @@ const getDiary = async (owner: string): Promise<{ revision: number; data: DiaryD
 
 /** Saves the diary and returns the new revision, or null when it was changed on another device. */
 const saveDiary = async (
-  owner: string,
+  owner: mongoose.Types.ObjectId,
   revision: number,
   data: DiaryData,
 ): Promise<number | null> => {
   if (revision > 0) {
     const diary = await AthleteDiary.findOneAndUpdate(
-      { owner, revision },
+      { owner, revision: { $eq: revision } },
       { $set: { data }, $inc: { revision: 1 } },
       { returnDocument: 'after' },
     )

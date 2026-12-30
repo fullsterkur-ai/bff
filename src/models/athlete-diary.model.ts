@@ -4,7 +4,7 @@ import mongoose from 'mongoose'
 // another device cannot overwrite a newer one.
 const AthleteDiarySchema = new mongoose.Schema(
   {
-    owner: { type: String, required: true, unique: true },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     revision: { type: Number, default: 0 },
     data: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
