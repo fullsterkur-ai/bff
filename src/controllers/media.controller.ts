@@ -71,9 +71,11 @@ export const completeMediaUpload = async (
     if (!uuid || typeof uuid !== 'string')
       return createResponse(res, StatusCodes.BAD_REQUEST, 'Invalid body')
 
+    const normalizedUuid = uuid.toString().trim()
+
     const media = await mediaService.getMediaForUserWithUUID(
       new mongoose.Types.ObjectId(userId),
-      uuid.toString().trim(),
+      normalizedUuid,
     )
     if (!media) return createResponse(res, StatusCodes.FORBIDDEN, ReasonPhrases.FORBIDDEN)
 
@@ -83,8 +85,9 @@ export const completeMediaUpload = async (
     if (!blobProps.contentType)
       return createResponse(res, StatusCodes.FAILED_DEPENDENCY, 'Content type has not been set')
 
-    await mediaService.updateMediaByUuid(uuid.toString().trim(), {
+    await mediaService.updateMediaByUuid(normalizedUuid, {
       ...metadata,
+      uuid: normalizedUuid,
       created: true,
       contentType: blobProps.contentType,
     })

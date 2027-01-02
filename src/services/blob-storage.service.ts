@@ -6,6 +6,7 @@ import {
 } from '@azure/storage-blob'
 
 import { logger } from '../core/logger'
+import AppError from '../errors/AppError'
 import { ensureEnv } from '../utils/ensureEnv'
 
 import type { BlobClient } from '@azure/storage-blob'
@@ -13,14 +14,24 @@ import type { BlobClient } from '@azure/storage-blob'
 type ContainerKey = 'AZURE_CLOUD_MEDIA_CONTAINER_NAME' & string
 
 const ensureContainers = async (): Promise<void> => {
-  logger.info('Ensuring azure blob containers are up...')
-  const serviceClient = getServiceClient()
-  const containers: ContainerKey[] = ['AZURE_CLOUD_MEDIA_CONTAINER_NAME']
+  try {
+    logger.info('Ensuring azure blob containers are up...')
+    const serviceClient = getServiceClient()
+    const containers: ContainerKey[] = ['AZURE_CLOUD_MEDIA_CONTAINER_NAME']
 
-  for (const key of containers) {
-    const containerName = ensureEnv(key)
-    await serviceClient.getContainerClient(containerName).createIfNotExists()
-    logger.info(`Container ready: ${containerName}`)
+    for (const key of containers) {
+      const containerName = ensureEnv(key)
+      await serviceClient.getContainerClient(containerName).createIfNotExists()
+      logger.info(`Container ready: ${containerName}`)
+    }
+  } catch (error) {
+    if (error instanceof AppError) {
+      logger.warn(`${error.message}. Some features may not work`)
+      return
+    }
+    const message = error instanceof Error ? (error.stack ?? error.message) : String(error)
+    logger.error(`Failed to ensure Azure containers: ${message}`)
+    logger.warn('Azure containers failed to report ready. Some features may not work')
   }
 }
 
