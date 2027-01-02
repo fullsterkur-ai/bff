@@ -5,6 +5,7 @@ import os from 'os'
 
 import { httpLogger, logger } from './core/logger'
 import NotImplementedError from './errors/NotImplementedError'
+import athleteDiaryRouter from './routes/athlete-diary.route'
 import authRouter from './routes/auth.route'
 import liftAnalyzerRouter from './routes/lift-analyzer.route'
 import mediaRouter from './routes/media.route'
@@ -24,6 +25,8 @@ app.use(
   }),
 )
 app.use(httpLogger)
+// A diary grows past the default 100kb limit.
+app.use('/athlete-diary', express.json({ limit: '1mb' }))
 app.use(express.json())
 
 app.get('/', (_req: Request, res: Response) =>
@@ -35,6 +38,7 @@ app.use('/auth', authRouter)
 app.use('/training/analyzer', liftAnalyzerRouter)
 app.use('/media', mediaRouter)
 app.use('/training/periodization', periodizationRouter)
+app.use('/athlete-diary', athleteDiaryRouter)
 
 app.use((_req: Request, res: Response, _next: NextFunction) =>
   createResponse(res, StatusCodes.NOT_FOUND, 'Route not found'),
